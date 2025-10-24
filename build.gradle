@@ -1,0 +1,60 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.6'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'codeit.sb06'
+version = '0.0.1-SNAPSHOT'
+description = 'query-dsl'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+def querydslVersion = "7.0"
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    runtimeOnly 'com.h2database:h2'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // QueryDSL (OpenFeign + Jakarta)
+    implementation "io.github.openfeign.querydsl:querydsl-jpa:${querydslVersion}"
+
+    // Q-Type 생성을 위한 Annotation Processor
+    annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:${querydslVersion}:jpa"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Q-Type 생성 파일(build/generated/querydsl)을 소스에 포함
+def querydslGeneratedDir = layout.buildDirectory.dir("generated/querydsl")
+
+sourceSets {
+    main.java.srcDirs += [ querydslGeneratedDir ]
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.getGeneratedSourceOutputDirectory().set(file(querydslGeneratedDir))
+}
+
+// clean 작업 시 generated 디렉토리도 삭제
+clean.doLast {
+    delete(file(querydslGeneratedDir))
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
